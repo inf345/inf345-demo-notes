@@ -12,3 +12,6 @@ demo-files/docker/start-crlf.sh -text
 *.tf   text eol=lf
 *.hcl  text eol=lf
 *.ini  text eol=lf
+# Week 12: dashboards and the Alloy config.
+*.json  text eol=lf
+*.alloy text eol=lf

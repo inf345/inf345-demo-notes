@@ -1,3 +1,5 @@
 # DEMO ONLY. One heavy library, so the install step takes as long as a real
 # service's install does. The notes service does not import it.
 boto3==1.43.104
+# Week 12: the notes service imports this one - GET /metrics.
+prometheus-client==0.26.0

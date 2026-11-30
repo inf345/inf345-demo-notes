@@ -65,3 +65,15 @@ minutes. Never fix the cluster by hand - self-heal puts Git's version back.
 - `demo-files/week11/` holds lecture-only files: a version of `infra/` that
   passes a password (to find it in the state file), a plan for AWS that is
   never applied, and a playbook task that is not idempotent. Do not copy them.
+
+## Week 12: Monitoring
+- `GET /metrics` serves Prometheus metrics: `http_requests_total` (a counter, by method,
+  route and status code) and `http_request_duration_seconds` (a histogram, by method and
+  route). Every request also prints one JSON line on stdout.
+- `docker compose -f monitoring/compose.yaml up -d --build` starts the app, Prometheus
+  (http://localhost:9090) and Grafana (http://localhost:3000), with the dashboard in
+  `dashboards/notes.json`. Add `--profile logs` for Loki and Alloy.
+- `SLOW_EVERY`, `BAD_USER_LABEL` and `FAIL_EVERY` are lecture-only switches that break the
+  service on purpose. They are off unless set.
+- `demo-files/week12/` holds the load scripts, the lecture's queries, the alert tests and
+  the visitor Pod.

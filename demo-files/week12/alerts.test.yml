@@ -1,0 +1,32 @@
+# INF 345 Week 12, DEMO 5 - unit tests for monitoring/alerts.yml. From the repository root:
+#   promtool test rules demo-files/week12/alerts.test.yml
+#   docker run --rm -v "$PWD":/w -w /w --entrypoint promtool prom/prometheus:v3.13.3 \
+#       test rules demo-files/week12/alerts.test.yml
+rule_files:
+  - ../../monitoring/alerts.yml     # relative to this file
+
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+    # 2 requests a second; from 2.5 minutes on, 1 in 4 answers is a 500
+    input_series:
+      - series: 'http_requests_total{code="200"}'
+        values: '0+30x40'
+      - series: 'http_requests_total{code="500"}'
+        values: '0x9 0+10x30'
+    alert_rule_test:
+      - eval_time: 2m               # no errors yet: nothing
+        alertname: HighErrorRate
+        exp_alerts: []
+      - eval_time: 3m30s            # failing, but not yet for one minute: pending, no alert
+        alertname: HighErrorRate
+        exp_alerts: []
+      - eval_time: 6m               # failing for long enough: the alert fires
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: "More than 5% of requests fail"
+              description: "25% of answers were 5xx in the last minute."

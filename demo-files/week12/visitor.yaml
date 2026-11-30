@@ -1,0 +1,30 @@
+# INF 345 Week 12, DEMO 4. A tiny visitor inside the cluster: calls /notes every 3 seconds and a
+# page that does not exist every 15 seconds, so `kubectl logs -l app=notes` has 404s to find.
+#   kubectl apply -f demo-files/week12/visitor.yaml       (Sunday, and again Monday morning)
+#   kubectl delete pod visitor                            (after the lecture)
+# Not in k8s/ on purpose: Argo CD deploys k8s/, and this Pod is only for the lecture.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: visitor
+  labels:
+    app: visitor
+spec:
+  containers:
+    - name: visitor
+      image: curlimages/curl:8.22.0
+      command:
+        - sh
+        - -c
+        - >-
+          i=0; while true; do i=$((i+1));
+          curl -s -o /dev/null --max-time 2 http://notes/notes;
+          if [ $((i % 5)) -eq 0 ]; then curl -s -o /dev/null --max-time 2 http://notes/no-such-page; fi;
+          sleep 3; done
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 100m
+          memory: 32Mi

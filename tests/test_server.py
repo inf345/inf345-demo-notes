@@ -31,3 +31,19 @@ class TestService(unittest.TestCase):
 
     def test_notes_counts_three(self):
         self.assertEqual(self.get("/notes")[1], "3")
+
+    def test_metrics_counts_requests(self):
+        self.get("/notes")
+        status, body = self.get("/metrics")
+        self.assertEqual(status, 200)
+        self.assertIn('http_requests_total{code="200",method="GET",route="/notes"}', body)
+        self.assertIn('http_request_duration_seconds_bucket{le="0.005",method="GET",route="/notes"}', body)
+
+    def test_unknown_paths_share_one_label_value(self):
+        self.assertEqual(self.get("/no/such/page/12345")[0], 404)
+        body = self.get("/metrics")[1]
+        self.assertIn('route="unmatched"', body)
+        self.assertNotIn("12345", body)
+
+    def test_query_string_is_not_part_of_the_route(self):
+        self.assertEqual(self.get("/notes?page=2")[1], "3")

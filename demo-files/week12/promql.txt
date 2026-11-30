@@ -1,0 +1,36 @@
+# INF 345 Week 12 - every query the lecture types, in order.
+# Prometheus: http://localhost:9090 -> Query.   Loki: Grafana -> Explore -> Loki.
+
+# DEMO 1 (slide 10)
+up
+rate(http_requests_total[1m])
+
+# DEMO 2 (slide 13) - the panel "Latency of /notes: average, p50, p99" shows the same three
+sum(rate(http_request_duration_seconds_sum{route="/notes"}[1m])) / sum(rate(http_request_duration_seconds_count{route="/notes"}[1m]))
+histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{route="/notes"}[1m])))
+histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{route="/notes"}[1m])))
+
+# DEMO 3 (slide 17)
+prometheus_tsdb_head_series
+count(notes_views_total)
+scrape_series_added
+topk(10, count by (__name__) ({__name__=~".+"}))
+
+# PromQL in five lines (slide 20)
+http_requests_total
+rate(http_requests_total[5m])
+sum by (route) (rate(http_requests_total[5m]))
+sum(rate(http_requests_total{code=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
+histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))
+
+# DEMO 4 (slide 25) - Loki (LogQL)
+{container="inf345-monitoring-app-1"} | json | status >= 400
+sum by (route) (count_over_time({container="inf345-monitoring-app-1"} | json [5m]))
+
+# DEMO 5 (slide 29) - the alert's expression on its own
+sum(rate(http_requests_total{code=~"5.."}[1m])) / sum(rate(http_requests_total[1m]))
+
+# RESERVE R1 - Prometheus watches itself
+rate(prometheus_http_requests_total[1m])
+scrape_duration_seconds
+scrape_samples_scraped

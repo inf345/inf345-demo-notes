@@ -1,0 +1,77 @@
+# INF 345 demo repository - the Week 12 monitoring stack: the lab's monitoring/ folder,
+# filled in, plus the demo switches and the alert rules for DEMO 5.
+#
+#   docker compose -f monitoring/compose.yaml --profile logs up -d --build     before 12:30
+#   SLOW_EVERY=50    docker compose -f monitoring/compose.yaml up -d app       DEMO 2
+#   BAD_USER_LABEL=1 docker compose -f monitoring/compose.yaml up -d app       DEMO 3
+#   FAIL_EVERY=3     docker compose -f monitoring/compose.yaml up -d app       DEMO 5
+#   docker compose -f monitoring/compose.yaml up -d app                        all switches off
+#
+#   http://localhost:8080/metrics   the app        http://localhost:9090   Prometheus
+#   http://localhost:3000           Grafana (no login: this stack is for a laptop only)
+# Everything listens on 127.0.0.1 only.
+
+name: inf345-monitoring
+
+services:
+  app:
+    build: ..
+    environment:
+      PORT: "8080"
+      # DEMO-ONLY switches, off unless set in the shell that runs `docker compose up`
+      SLOW_EVERY: ${SLOW_EVERY:-0}
+      SLOW_SECONDS: ${SLOW_SECONDS:-2}
+      BAD_USER_LABEL: ${BAD_USER_LABEL:-0}
+      FAIL_EVERY: ${FAIL_EVERY:-0}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  prometheus:
+    image: prom/prometheus:v3.13.3      # the LTS line - the same version as the M6 marker
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2d
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:13.2.3
+    environment:
+      # LOCAL ONLY: anyone who can open the page is an admin. Never do this on a server.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../dashboards:/etc/grafana/dashboards:ro    # dashboards/*.json, loaded at start
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+
+  loki:
+    profiles: [logs]
+    image: grafana/loki:3.7.8
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "127.0.0.1:3100:3100"
+
+  alloy:
+    profiles: [logs]
+    image: grafana/alloy:v1.20.1
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      # Alloy reads the containers' logs through Docker's socket. Whoever holds this socket
+      # controls Docker - acceptable on a laptop, a review question anywhere else.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
