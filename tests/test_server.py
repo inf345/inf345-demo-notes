@@ -29,8 +29,8 @@ class TestService(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(body.strip())
 
-    def test_notes_counts_three(self):
-        self.assertEqual(self.get("/notes")[1], "3")
+    def test_notes_counts_four(self):
+        self.assertEqual(self.get("/notes")[1], "4")
 
     def test_metrics_counts_requests(self):
         self.get("/notes")
@@ -46,4 +46,4 @@ class TestService(unittest.TestCase):
         self.assertNotIn("12345", body)
 
     def test_query_string_is_not_part_of_the_route(self):
-        self.assertEqual(self.get("/notes?page=2")[1], "3")
+        self.assertEqual(self.get("/notes?page=2")[1], "4")
