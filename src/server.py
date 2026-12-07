@@ -24,7 +24,7 @@ from prometheus_client import (CONTENT_TYPE_LATEST, Counter, Histogram,
 
 disable_created_metrics()          # no *_created lines: less to read in the lecture
 
-NOTES = ["alpha", "beta", "gamma"]
+NOTES = ["alpha", "beta", "gamma", "delta"]
 
 # A label's values must come from a small, fixed set: the routes this service has.
 # Anything else - /favicon.ico, /notes/42, a scanner's /wp-admin - becomes "unmatched".
